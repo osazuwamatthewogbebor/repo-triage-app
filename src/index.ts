@@ -49,6 +49,18 @@ async function main() {
             break;
         }
 
+        case "help": {
+            console.log(`
+                GitHub Triage Agent CLI
+
+                Commands:
+                npm run dev -- discover "<query>"   Run Stage 1 to discover issues and push to queue.
+                npm run dev -- process              Run Stage 2 to pop 1 item, research, and post to Discord.
+                npm run dev -- run-all "<query>"    Run Stage 1 discovery and process all items in queue sequentially.
+                npm run dev -- status               Show all pending items in queue.json.
+            `);
+        }
+
         default:
             console.log(`
                 GitHub Triage Agent CLI

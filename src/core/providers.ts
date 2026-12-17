@@ -1,7 +1,7 @@
 import { OpenAI } from "openai";
 import { CONFIG } from "../config.js";
 
-export const PROVIDER_NAMES = ["openrouter", "mistral"] as const;
+export const PROVIDER_NAMES = ["openrouter", "mistral", "gemini"] as const;
 export type ProviderName = (typeof PROVIDER_NAMES)[number];
 
 export interface LlmProvider {
@@ -28,9 +28,10 @@ interface ProviderSpec {
 const ENV_KEYS: Record<ProviderName, string> = {
     openrouter: "OPENROUTER_API_KEY",
     mistral: "MISTRAL_API_KEY",
+    gemini: "GEMINI_API_KEY",
 };
 
-const DEFAULT_ORDER: ProviderName[] = ["mistral", "openrouter"];
+const DEFAULT_ORDER: ProviderName[] = ["mistral", "openrouter", "gemini"];
 
 // Every provider here speaks the OpenAI wire format, so a descriptor is all the
 // "strategy" each one needs — the resolver below turns it into a ready client.
@@ -50,6 +51,13 @@ const SPECS: Record<ProviderName, () => ProviderSpec> = {
         baseUrl: CONFIG.mistral.baseUrl,
         apiKey: CONFIG.mistral.apiKey,
         model: CONFIG.mistral.model,
+        maxTokens: CONFIG.agent.maxTokens,
+        defaultHeaders: {},
+    }),
+    gemini: () => ({
+        baseUrl: CONFIG.gemini.baseUrl,
+        apiKey: CONFIG.gemini.apiKey,
+        model: CONFIG.gemini.model,
         maxTokens: CONFIG.agent.maxTokens,
         defaultHeaders: {},
     }),

@@ -1,15 +1,28 @@
 import { runAgentLoop } from "../core/agent.js";
 import { getProviderChain, withFailover } from "../core/providers.js";
 import { sendDiscordNotification } from "../notifications/discord.js";
-import { markAsProcessed, popNextFromQueue, pushToQueue } from "../queue.js";
+import { markAsProcessed, popNextFromQueue, pushToQueue, type QueueItem } from "../queue.js";
+import { verifyOpenIssue } from "../tools/github.js";
 import { researchOpenAIToolDefinitions, researchToolRegistry } from "../tools/registry.js";
 
 export async function processQueueNextStage(): Promise<boolean> {
-    const item = popNextFromQueue();
+    let item: QueueItem | null = null;
 
-    if (!item) {
-        console.log("[Stage 2] Queue is empty. No pending issues to process.");
-        return false;
+    while (true) {
+        const candidate = popNextFromQueue();
+        if (!candidate) {
+            console.log("[Stage 2] Queue is empty. No pending issues to process.");
+            return false;
+        }
+
+        const verification = await verifyOpenIssue(candidate.owner, candidate.repo, candidate.issueNumber);
+        if (verification.ok) {
+            item = candidate;
+            break;
+        }
+
+        console.log(`[Stage 2] Skipping ${candidate.id}: ${verification.reason}`);
+        markAsProcessed(candidate.id);
     }
 
     console.log(`\n=== Stage 2: Researching issue ${item.id} ===\n`);

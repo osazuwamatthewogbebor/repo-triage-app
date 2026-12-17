@@ -2,7 +2,7 @@
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js_22+-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![LLM](https://img.shields.io/badge/LLM-Mistral_%7C_OpenRouter-FF7000?style=for-the-badge)
+![LLM](https://img.shields.io/badge/LLM-Mistral_%7C_OpenRouter_%7C_Gemini-FF7000?style=for-the-badge)
 ![Discord](https://img.shields.io/badge/Output-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/osazuwamatthewogbebor/repo-triage-app/ci.yml?style=flat-square&label=CI)](https://github.com/osazuwamatthewogbebor/repo-triage-app/actions/workflows/ci.yml)
@@ -62,7 +62,7 @@ backlog; Stage 2 drains it one issue at a time.
 
 ## Quick start
 
-**You need:** Node.js 22 or newer, and at least one LLM API key (Mistral or OpenRouter).
+**You need:** Node.js 22 or newer, and at least one LLM API key (Mistral, OpenRouter, or Gemini).
 
 ```bash
 # 1. Install
@@ -123,25 +123,26 @@ fallback.
 
 | Variable | Required | Default | Notes |
 |---|---|---|---|
-| `MISTRAL_API_KEY` | one of these two | None | Get one at console.mistral.ai |
-| `OPENROUTER_API_KEY` | one of these two | None | Get one at openrouter.ai/keys |
-| `LLM_PROVIDER_ORDER` | no | `mistral,openrouter` | Which provider to try first. See below. |
+| `MISTRAL_API_KEY` | one of the three | None | Get one at console.mistral.ai |
+| `OPENROUTER_API_KEY` | one of the three | None | Get one at openrouter.ai/keys |
+| `GEMINI_API_KEY` | one of the three | None | Get one at aistudio.google.com/apikey |
+| `LLM_PROVIDER_ORDER` | no | `mistral,openrouter,gemini` | Which provider to try first. See below. |
 | `LLM_MAX_TOKENS` | no | `2000` | Caps reply length, which also caps cost. |
 | `MISTRAL_MODEL` | no | `mistral-small-latest` | |
 | `OPENROUTER_MODEL` | no | `openrouter/free` | |
+| `GEMINI_MODEL` | no | `gemini-4-hydrogen` | |
 | `GITHUB_TOKEN` | no | None | See "GitHub access" below. |
 | `GITHUB_CLIENT_ID` | no | None | Only needed for the login-code flow. |
 | `DISCORD_WEBHOOK_URL` | no | None | If unset, plans print to your terminal instead. |
 | `SEARCH_API_KEY` | no | None | Tavily or Brave. If unset, search returns placeholder text. |
 | `SEARCH_API_ENDPOINT` | no | None | e.g. `https://api.tavily.com/search` |
 
-### Two providers, with automatic failover
+### Three providers, with automatic failover
 
-The agent talks to Mistral and OpenRouter through the same API format, so either can do
-the job. You list them in the order you want them tried:
+The agent talks to Mistral, OpenRouter, and Gemini through the same OpenAI-compatible API format, so any of them can do the job. You list them in the order you want them tried:
 
 ```
-LLM_PROVIDER_ORDER=mistral,openrouter
+LLM_PROVIDER_ORDER=mistral,openrouter,gemini
 ```
 
 If the first provider fails (rate limit, no credit, network error) or comes back with
@@ -243,6 +244,6 @@ there. They're the only memory the tool has; without them it starts from scratch
 ## Tech
 
 TypeScript in strict mode (with `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`) ·
-Node 22 · the `openai` SDK pointed at two providers · Zod for validating every tool call
+Node 22 · the `openai` SDK pointed at three providers · Zod for validating every tool call
 and model reply · a GitHub Actions workflow that typechecks, builds, and smoke tests the
 compiled CLI on every push. No frameworks, no build step beyond `tsc`.

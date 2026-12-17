@@ -34,13 +34,13 @@ export const listOpenIssuesSchema = {
 
 export const searchIssuesSchema = {
     name: "search_issues" as const,
-    description: "Search issues inside a specific repository using GitHub search terms(e.g., label or state).",
+    description: "Search open issues (excluding pull requests and closed issues) inside a specific repository using GitHub search terms (e.g., label or keywords).",
     parameters: {
         type: "object",
         properties: {
             owner: { type: "string", description: "Repository owner username or organisation" },
             repo: { type: "string", description: "Repository name" },
-            query: { type: "string", description: "Search criteria (e.g. 'label:\"help wanted\" state:open')" },
+            query: { type: "string", description: "Search criteria (e.g. 'label:\"help wanted\"')" },
             limit: { type: "number", description: "Max results to return (1-20)"  },
         },
         required: ["owner", "repo", "query"],

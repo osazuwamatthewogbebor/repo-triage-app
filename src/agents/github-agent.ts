@@ -1,7 +1,7 @@
 import { runAgentLoop } from "../core/agent.js";
 import { getProviderChain, withFailover } from "../core/providers.js";
 import { isProcessedOrQueued, pushToQueue } from "../queue.js";
-import { getRepoFile } from "../tools/github.js";
+import { getRepoFile, verifyOpenIssue } from "../tools/github.js";
 import { githubOpenAIToolDefinitions, githubToolRegistry } from "../tools/registry.js";
 import { discoveredIssueSchema } from "../tools/validation.js";
 import { z } from "zod";
@@ -12,7 +12,8 @@ export async function runGitHubDiscoveryStage(topicQuery: string): Promise<numbe
     const systemPrompt =
         "You are a GitHub discovery agent. Your goal is to find public repos matching user topics, " +
         "search for unassigned open issues (with labels like 'help wanted' or 'good first issue'), " +
-        "and identify issues suitable for research. Return a JSON array of discovered objects matching: " +
+        "and identify issues suitable for research. Only return open issues (never pull requests or closed issues). " +
+        "Return a JSON array of discovered objects matching: " +
         "[{ owner, repo, issueNumber, title, body, labels }]. Do not output markdown codeblocks outside JSON.";
 
     const userPrompt = `Find 2-3 open issues in active repositories matching query: "${topicQuery}".`;
@@ -49,30 +50,38 @@ export async function runGitHubDiscoveryStage(topicQuery: string): Promise<numbe
     let enqueuedCount = 0;
 
     for (const issue of issues) {
-        if (!isProcessedOrQueued(issue.owner, issue.repo, issue.issueNumber)) {
-            // Fetch CONTRIBUTING.md or README to attach context
-            let docs = ""
-            try {
-                docs = await getRepoFile({ owner: issue.owner, repo: issue.repo, path: "CONTRIBUTING.md" });
-                if (docs.startsWith("Error")) {
-                    docs = await getRepoFile({ owner: issue.owner, repo: issue.repo, path: "README.md" });
-                }
-            } catch {
-                docs = "No repo docs available.";
-            }
-
-            const added = pushToQueue({
-                owner: issue.owner,
-                repo: issue.repo,
-                issueNumber: issue.issueNumber,
-                issueTitle: issue.title,
-                issueBody: issue.body || "",
-                labels: issue.labels || [],
-                repoDocs: docs.slice(0, 2000),
-            });
-
-            if (added) enqueuedCount++;
+        if (isProcessedOrQueued(issue.owner, issue.repo, issue.issueNumber)) {
+            continue;
         }
+
+        const verification = await verifyOpenIssue(issue.owner, issue.repo, issue.issueNumber);
+        if (!verification.ok) {
+            console.log(`[Stage 1] Skipped ${issue.owner}/${issue.repo}#${issue.issueNumber}: ${verification.reason}`);
+            continue;
+        }
+
+        // Fetch CONTRIBUTING.md or README to attach context
+        let docs = ""
+        try {
+            docs = await getRepoFile({ owner: issue.owner, repo: issue.repo, path: "CONTRIBUTING.md" });
+            if (docs.startsWith("Error")) {
+                docs = await getRepoFile({ owner: issue.owner, repo: issue.repo, path: "README.md" });
+            }
+        } catch {
+            docs = "No repo docs available.";
+        }
+
+        const added = pushToQueue({
+            owner: issue.owner,
+            repo: issue.repo,
+            issueNumber: issue.issueNumber,
+            issueTitle: issue.title,
+            issueBody: issue.body || "",
+            labels: issue.labels || [],
+            repoDocs: docs.slice(0, 2000),
+        });
+
+        if (added) enqueuedCount++;
     }
 
     return enqueuedCount;

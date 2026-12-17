@@ -44,7 +44,7 @@ export async function runAgentLoop({
 
         // Base case: Model has finished executing tools and provided a final textual answer.
         // Returns "" rather than a placeholder so the caller can tell "no answer" from an answer.
-        if (choice.finish_reason !== "tool_calls" || !message.tool_calls) {
+        if (!message.tool_calls || message.tool_calls.length === 0) {
             return message.content ?? "";
         }
 
